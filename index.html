@@ -1125,7 +1125,7 @@ document.addEventListener("keydown",e=>{
 <script>
 /* ================= اتصال آنلاین دونفره (PeerJS / WebRTC) ================= */
 const PEER_PREFIX="ata-neon-chess-arena-";
-function send(data){try{if(G.conn&&G.conn.open)G.conn.send(data);}catch(e){}}
+let mqttClient=null,mqttRole=null;const seenMids=new Set();function send(data){const msg={...data,_mid:Math.random().toString(36).slice(2)+Date.now(),_from:mqttRole};try{if(G.conn&&G.conn.open)G.conn.send(msg);}catch(e){}try{if(mqttClient&&mqttClient.connected&&G.roomCode)mqttClient.publish("ata-neon-chess-arena/"+G.roomCode,JSON.stringify(msg));}catch(e){}}function ensureMqttLib(){if(window.mqtt)return Promise.resolve(true);return new Promise(resolve=>{const s=document.createElement("script");s.src="https://cdn.jsdelivr.net/npm/mqtt@5.10.1/dist/mqtt.min.js";s.onload=()=>resolve(!!window.mqtt);s.onerror=()=>resolve(false);document.head.appendChild(s);});}async function startMqtt(code,role){if(!(await ensureMqttLib()))return;mqttRole=role;const brokers=["wss://broker.emqx.io:8084/mqtt","wss://broker.hivemq.com:8884/mqtt"];for(const url of brokers){try{const client=mqtt.connect(url,{connectTimeout:6000,reconnectPeriod:3000,clientId:"ata-chess-"+Math.random().toString(36).slice(2,10)});const ok=await new Promise(res=>{const t=setTimeout(()=>res(false),7000);client.on("connect",()=>{clearTimeout(t);res(true);});client.on("error",()=>{clearTimeout(t);res(false);});});if(!ok){try{client.end(true);}catch(e){}continue;}mqttClient=client;client.subscribe("ata-neon-chess-arena/"+code);client.on("message",(topic,payload)=>{try{const d=JSON.parse(payload.toString());if(d._from===mqttRole)return;handleNet(d);}catch(e){}});if(role==="guest"&&!G.onlineReady)send({type:"hello",name:myDisplayName()});return;}catch(e){}}}
 function setConn(state,text){
   $("connDot").className="dot-live"+(state==="on"?" on":state==="wait"?" wait":"");
   $("connText").textContent=text;
@@ -1159,7 +1159,7 @@ function newPeer(id){
 function cleanupPeer(){
   try{if(G.conn)G.conn.close();}catch(e){}
   try{if(G.peer)G.peer.destroy();}catch(e){}
-  G.conn=null;G.peer=null;G.onlineReady=false;
+  try{if(mqttClient)mqttClient.end(true);}catch(e){}mqttClient=null;mqttRole=null;seenMids.clear();G.conn=null;G.peer=null;G.onlineReady=false;
 }
 async function createRoom(){
   if(!(await ensurePeerLib())){toast("❌ کتابخانه اتصال آنلاین لود نشد؛ اینترنت یا VPN را بررسی کن.");return;}
@@ -1185,7 +1185,7 @@ async function createRoom(){
     if(G.conn&&G.conn.open){conn.on("open",()=>{conn.send({type:"room-full"});setTimeout(()=>conn.close(),300);});return;}
     G.conn=conn;bindConnection(conn);
   });
-  G.peer.on("error",err=>peerError(err,true));
+  G.peer.on("error",err=>peerError(err,true));startMqtt(G.roomCode,"host");
 }
 async function joinRoom(code){
   code=(code||$("joinCode").value).trim().toUpperCase();
@@ -1207,7 +1207,7 @@ async function joinRoom(code){
         setConn("wait","هنوز وصل نشده‌ای؛ مطمئن شو دوستت اتاق را ساخته و آنلاین است.");
     },9000);
   });
-  G.peer.on("error",err=>peerError(err,false));
+  G.peer.on("error",err=>peerError(err,false));startMqtt(code,"guest");
 }
 function peerError(err,isHost){
   console.warn("Peer error",err);
@@ -1253,10 +1253,10 @@ function hostStartGame(guestName,swap){
   SFX.power();turnStatus();
 }
 function handleNet(d){
-  if(!d||!d.type)return;
+  if(!d||!d.type)return;if(d._mid){if(seenMids.has(d._mid))return;seenMids.add(d._mid);}
   switch(d.type){
     case "hello":
-      if(G.isHost)hostStartGame(d.name,false);
+      if(G.isHost&&!G.onlineReady)hostStartGame(d.name,false);
       break;
     case "room-full":
       toast("این اتاق پر است؛ دو بازیکن قبلاً داخل‌اند.");
