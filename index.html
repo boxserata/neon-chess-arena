@@ -206,7 +206,7 @@ footer a{color:var(--accent2)}
   aside{grid-template-columns:1fr}
 }
 .board-frame{isolation:isolate}.board-frame::before{content:"";position:absolute;inset:-3px;border-radius:29px;z-index:-1;background:conic-gradient(from var(--ang,0deg),var(--accent),var(--accent2),var(--gold),var(--danger),var(--accent));filter:blur(14px);opacity:.75;animation:spinGlow 7s linear infinite}@property --ang{syntax:"<angle>";initial-value:0deg;inherits:false}@keyframes spinGlow{to{--ang:360deg}}.piece{filter:drop-shadow(0 6px 10px rgba(0,0,0,.45))}.sq:hover .piece{filter:drop-shadow(0 0 14px var(--accent2)) drop-shadow(0 8px 12px rgba(0,0,0,.5))}h1 .en{background-size:220% 100%;animation:shine 5s ease-in-out infinite}@keyframes shine{0%,100%{background-position:0% 50%}50%{background-position:100% 50%}}.panel,.player-card{transition:transform .25s ease,border-color .25s ease,box-shadow .25s ease}.panel:hover{transform:translateY(-2px);border-color:color-mix(in srgb,var(--accent2) 45%,transparent)}.sq.last .piece{animation:landPulse .45s ease}@keyframes landPulse{0%{transform:scale(1.28)}100%{transform:scale(1)}}</style>
-</head>
+<link rel="manifest" href="manifest.json"><meta name="theme-color" content="#8b5cff"><meta name="mobile-web-app-capable" content="yes"><meta name="apple-mobile-web-app-capable" content="yes"></head>
 <body>
 <canvas id="confetti"></canvas>
 <div class="wrap">
@@ -779,7 +779,7 @@ function loadSerialized(d){
   G.selected=null;G.legalCache=[];G.hintSquares=null;
   startClock();render();turnStatus();
 }
-const OPENINGS=[["e4 e5 Nf3 Nc6 Bb5","🇪🇸 گشایش روی لوپز (اسپانیایی)"],["e4 e5 Nf3 Nc6 Bc4","🇮🇹 گشایش ایتالیایی"],["e4 e5 Nf3 d6","🛡️ دفاع فیلیدور"],["e4 e5 f4","👑 گامبی شاه"],["e4 c5","⚔️ دفاع سیسیلی"],["e4 e6","🇫🇷 دفاع فرانسوی"],["e4 c6","🧱 دفاع کاروکان"],["e4 d5","🌍 دفاع اسکاندیناوی"],["d4 d5 c4","♟️ گامبی وزیر"],["d4 Nf6 c4 e6","🇮🇳 دفاع هندی"],["d4 Nf6","🇮🇳 دفاع هندی"],["c4","🏴 گشایش انگلیسی"],["Nf3","🦉 گشایش رتی"],["e4 e5","♞ بازی باز کلاسیک"],["d4 d5","♜ بازی بسته کلاسیک"]];let lastOpening="";function announceOpening(){const seq=G.sans.map(s=>s.replace(/[+#]$/,"")).join(" ");const hit=OPENINGS.find(([p])=>seq===p||seq.startsWith(p+" "));if(hit&&hit[1]!==lastOpening&&G.sans.length<=9){lastOpening=hit[1];setTimeout(()=>toast("📖 "+hit[1],3400),650);}}function doMove(m,remote){
+function analyzeMoveQuality(m){try{const before=G.history[G.history.length-1];if(!before||G.sans.length<3)return;const sign=m.color==="w"?1:-1;const swing=(evaluate(G.state)-evaluate(before.state))*sign;let label=null;if(swing>=280)label="💎 حرکت درخشان!";else if(swing>=150)label="🔥 حرکت عالی!";else if(swing<=-320)label="💀 اوه! بلاندر سنگین";else if(swing<=-190)label="⚠️ اشتباه پرهزینه";if(label)setTimeout(()=>toast(label+" ("+G.sans[G.sans.length-1]+")",3000),900);}catch(e){}}const OPENINGS=[["e4 e5 Nf3 Nc6 Bb5","🇪🇸 گشایش روی لوپز (اسپانیایی)"],["e4 e5 Nf3 Nc6 Bc4","🇮🇹 گشایش ایتالیایی"],["e4 e5 Nf3 d6","🛡️ دفاع فیلیدور"],["e4 e5 f4","👑 گامبی شاه"],["e4 c5","⚔️ دفاع سیسیلی"],["e4 e6","🇫🇷 دفاع فرانسوی"],["e4 c6","🧱 دفاع کاروکان"],["e4 d5","🌍 دفاع اسکاندیناوی"],["d4 d5 c4","♟️ گامبی وزیر"],["d4 Nf6 c4 e6","🇮🇳 دفاع هندی"],["d4 Nf6","🇮🇳 دفاع هندی"],["c4","🏴 گشایش انگلیسی"],["Nf3","🦉 گشایش رتی"],["e4 e5","♞ بازی باز کلاسیک"],["d4 d5","♜ بازی بسته کلاسیک"]];let lastOpening="";function announceOpening(){const seq=G.sans.map(s=>s.replace(/[+#]$/,"")).join(" ");const hit=OPENINGS.find(([p])=>seq===p||seq.startsWith(p+" "));if(hit&&hit[1]!==lastOpening&&G.sans.length<=9){lastOpening=hit[1];setTimeout(()=>toast("📖 "+hit[1],3400),650);}}function doMove(m,remote){
   const san=toSAN(G.state,m);
   G.history.push({state:cloneState(G.state),sans:[...G.sans],
     capturedBy:{w:[...G.capturedBy.w],b:[...G.capturedBy.b]},
@@ -790,7 +790,7 @@ const OPENINGS=[["e4 e5 Nf3 Nc6 Bb5","🇪🇸 گشایش روی لوپز (اس�
   if(G.timeControl>0&&G.sans.length>1)G.clocks[m.color]+=G.increment;
   const key=positionKey(G.state);
   G.posCounts[key]=(G.posCounts[key]||0)+1;
-  render(m);announceOpening();
+  render(m);announceOpening();analyzeMoveQuality(m);
   const legal=legalMoves(G.state,G.state.turn);
   const check=inCheck(G.state,G.state.turn);
   if(m.castle)SFX.castle();else if(m.captured)SFX.capture();else SFX.move();
@@ -1125,7 +1125,7 @@ document.addEventListener("keydown",e=>{
 <script>
 /* ================= اتصال آنلاین دونفره (PeerJS / WebRTC) ================= */
 const PEER_PREFIX="ata-neon-chess-arena-";
-let mqttClient=null,mqttRole=null;const seenMids=new Set();function send(data){const msg={...data,_mid:Math.random().toString(36).slice(2)+Date.now(),_from:mqttRole};try{if(G.conn&&G.conn.open)G.conn.send(msg);}catch(e){}try{if(mqttClient&&mqttClient.connected&&G.roomCode)mqttClient.publish("ata-neon-chess-arena/"+G.roomCode,JSON.stringify(msg));}catch(e){}}function ensureMqttLib(){if(window.mqtt)return Promise.resolve(true);return new Promise(resolve=>{const s=document.createElement("script");s.src="https://cdn.jsdelivr.net/npm/mqtt@5.10.1/dist/mqtt.min.js";s.onload=()=>resolve(!!window.mqtt);s.onerror=()=>resolve(false);document.head.appendChild(s);});}async function startMqtt(code,role){if(!(await ensureMqttLib()))return;mqttRole=role;const brokers=["wss://broker.emqx.io:8084/mqtt","wss://broker.hivemq.com:8884/mqtt"];for(const url of brokers){try{const client=mqtt.connect(url,{connectTimeout:6000,reconnectPeriod:3000,clientId:"ata-chess-"+Math.random().toString(36).slice(2,10)});const ok=await new Promise(res=>{const t=setTimeout(()=>res(false),7000);client.on("connect",()=>{clearTimeout(t);res(true);});client.on("error",()=>{clearTimeout(t);res(false);});});if(!ok){try{client.end(true);}catch(e){}continue;}mqttClient=client;client.subscribe("ata-neon-chess-arena/"+code);client.on("message",(topic,payload)=>{try{const d=JSON.parse(payload.toString());if(d._from===mqttRole)return;handleNet(d);}catch(e){}});if(role==="guest"&&!G.onlineReady)send({type:"hello",name:myDisplayName()});return;}catch(e){}}}
+let mqttClient=null,mqttRole=null,ntfySource=null,ntfyTopic=null;const seenMids=new Set();function startNtfy(code,role){try{mqttRole=role;ntfyTopic="ata-neon-chess-arena-"+code.toLowerCase();if(ntfySource)ntfySource.close();ntfySource=new EventSource("https://ntfy.sh/"+ntfyTopic+"/sse");ntfySource.onopen=()=>{if(role==="guest"&&!G.onlineReady)send({type:"hello",name:myDisplayName()});};ntfySource.onmessage=ev=>{try{const outer=JSON.parse(ev.data);const d=JSON.parse(outer.message);if(d._from===myId)return;handleNet(d);}catch(e){}};}catch(e){}}function send(data){const msg={...data,_mid:Math.random().toString(36).slice(2)+Date.now(),_from:mqttRole};try{if(G.conn&&G.conn.open)G.conn.send(msg);}catch(e){}try{if(mqttClient&&mqttClient.connected&&G.roomCode)mqttClient.publish("ata-neon-chess-arena/"+G.roomCode,JSON.stringify(msg));}catch(e){}try{if(ntfyTopic)fetch("https://ntfy.sh/"+ntfyTopic,{method:"POST",body:JSON.stringify(msg)}).catch(()=>{});}catch(e){}}function ensureMqttLib(){if(window.mqtt)return Promise.resolve(true);return new Promise(resolve=>{const s=document.createElement("script");s.src="https://cdn.jsdelivr.net/npm/mqtt@5.10.1/dist/mqtt.min.js";s.onload=()=>resolve(!!window.mqtt);s.onerror=()=>resolve(false);document.head.appendChild(s);});}async function startMqtt(code,role){if(!(await ensureMqttLib()))return;mqttRole=role;const brokers=["wss://broker.emqx.io:8084/mqtt","wss://broker.hivemq.com:8884/mqtt"];for(const url of brokers){try{const client=mqtt.connect(url,{connectTimeout:6000,reconnectPeriod:3000,clientId:"ata-chess-"+Math.random().toString(36).slice(2,10)});const ok=await new Promise(res=>{const t=setTimeout(()=>res(false),7000);client.on("connect",()=>{clearTimeout(t);res(true);});client.on("error",()=>{clearTimeout(t);res(false);});});if(!ok){try{client.end(true);}catch(e){}continue;}mqttClient=client;client.subscribe("ata-neon-chess-arena/"+code);client.on("message",(topic,payload)=>{try{const d=JSON.parse(payload.toString());if(d._from===mqttRole)return;handleNet(d);}catch(e){}});if(role==="guest"&&!G.onlineReady)send({type:"hello",name:myDisplayName()});return;}catch(e){}}}
 function setConn(state,text){
   $("connDot").className="dot-live"+(state==="on"?" on":state==="wait"?" wait":"");
   $("connText").textContent=text;
@@ -1159,7 +1159,7 @@ function newPeer(id){
 function cleanupPeer(){
   try{if(G.conn)G.conn.close();}catch(e){}
   try{if(G.peer)G.peer.destroy();}catch(e){}
-  try{if(mqttClient)mqttClient.end(true);}catch(e){}mqttClient=null;mqttRole=null;seenMids.clear();G.conn=null;G.peer=null;G.onlineReady=false;
+  try{if(mqttClient)mqttClient.end(true);}catch(e){}try{if(ntfySource)ntfySource.close();}catch(e){}mqttClient=null;mqttRole=null;ntfySource=null;ntfyTopic=null;seenMids.clear();G.conn=null;G.peer=null;G.onlineReady=false;
 }
 async function createRoom(){
   if(!(await ensurePeerLib())){toast("❌ کتابخانه اتصال آنلاین لود نشد؛ اینترنت یا VPN را بررسی کن.");return;}
@@ -1185,7 +1185,7 @@ async function createRoom(){
     if(G.conn&&G.conn.open){conn.on("open",()=>{conn.send({type:"room-full"});setTimeout(()=>conn.close(),300);});return;}
     G.conn=conn;bindConnection(conn);
   });
-  G.peer.on("error",err=>peerError(err,true));startMqtt(G.roomCode,"host");
+  G.peer.on("error",err=>peerError(err,true));startMqtt(G.roomCode,"host");startNtfy(G.roomCode,"host");
 }
 async function joinRoom(code){
   code=(code||$("joinCode").value).trim().toUpperCase();
@@ -1207,7 +1207,7 @@ async function joinRoom(code){
         setConn("wait","هنوز وصل نشده‌ای؛ مطمئن شو دوستت اتاق را ساخته و آنلاین است.");
     },9000);
   });
-  G.peer.on("error",err=>peerError(err,false));startMqtt(code,"guest");
+  G.peer.on("error",err=>peerError(err,false));startMqtt(code,"guest");startNtfy(code,"guest");
 }
 function peerError(err,isHost){
   console.warn("Peer error",err);
@@ -1370,5 +1370,5 @@ $("copyCodeBtn").onclick=()=>copyText(G.roomCode,"📋 کد اتاق کپی شد
   }
 })();
 </script>
-</body>
+<script>if("serviceWorker" in navigator&&location.protocol.startsWith("http"))window.addEventListener("load",()=>navigator.serviceWorker.register("sw.js").catch(()=>{}));</script></body>
 </html>
