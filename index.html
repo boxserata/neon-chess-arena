@@ -205,7 +205,7 @@ footer a{color:var(--accent2)}
   .grid3{grid-template-columns:1fr 1fr 1fr}.power span{font-size:11px}
   aside{grid-template-columns:1fr}
 }
-</style>
+.board-frame{isolation:isolate}.board-frame::before{content:"";position:absolute;inset:-3px;border-radius:29px;z-index:-1;background:conic-gradient(from var(--ang,0deg),var(--accent),var(--accent2),var(--gold),var(--danger),var(--accent));filter:blur(14px);opacity:.75;animation:spinGlow 7s linear infinite}@property --ang{syntax:"<angle>";initial-value:0deg;inherits:false}@keyframes spinGlow{to{--ang:360deg}}.piece{filter:drop-shadow(0 6px 10px rgba(0,0,0,.45))}.sq:hover .piece{filter:drop-shadow(0 0 14px var(--accent2)) drop-shadow(0 8px 12px rgba(0,0,0,.5))}h1 .en{background-size:220% 100%;animation:shine 5s ease-in-out infinite}@keyframes shine{0%,100%{background-position:0% 50%}50%{background-position:100% 50%}}.panel,.player-card{transition:transform .25s ease,border-color .25s ease,box-shadow .25s ease}.panel:hover{transform:translateY(-2px);border-color:color-mix(in srgb,var(--accent2) 45%,transparent)}.sq.last .piece{animation:landPulse .45s ease}@keyframes landPulse{0%{transform:scale(1.28)}100%{transform:scale(1)}}</style>
 </head>
 <body>
 <canvas id="confetti"></canvas>
@@ -779,7 +779,7 @@ function loadSerialized(d){
   G.selected=null;G.legalCache=[];G.hintSquares=null;
   startClock();render();turnStatus();
 }
-function doMove(m,remote){
+const OPENINGS=[["e4 e5 Nf3 Nc6 Bb5","🇪🇸 گشایش روی لوپز (اسپانیایی)"],["e4 e5 Nf3 Nc6 Bc4","🇮🇹 گشایش ایتالیایی"],["e4 e5 Nf3 d6","🛡️ دفاع فیلیدور"],["e4 e5 f4","👑 گامبی شاه"],["e4 c5","⚔️ دفاع سیسیلی"],["e4 e6","🇫🇷 دفاع فرانسوی"],["e4 c6","🧱 دفاع کاروکان"],["e4 d5","🌍 دفاع اسکاندیناوی"],["d4 d5 c4","♟️ گامبی وزیر"],["d4 Nf6 c4 e6","🇮🇳 دفاع هندی"],["d4 Nf6","🇮🇳 دفاع هندی"],["c4","🏴 گشایش انگلیسی"],["Nf3","🦉 گشایش رتی"],["e4 e5","♞ بازی باز کلاسیک"],["d4 d5","♜ بازی بسته کلاسیک"]];let lastOpening="";function announceOpening(){const seq=G.sans.map(s=>s.replace(/[+#]$/,"")).join(" ");const hit=OPENINGS.find(([p])=>seq===p||seq.startsWith(p+" "));if(hit&&hit[1]!==lastOpening&&G.sans.length<=9){lastOpening=hit[1];setTimeout(()=>toast("📖 "+hit[1],3400),650);}}function doMove(m,remote){
   const san=toSAN(G.state,m);
   G.history.push({state:cloneState(G.state),sans:[...G.sans],
     capturedBy:{w:[...G.capturedBy.w],b:[...G.capturedBy.b]},
@@ -790,7 +790,7 @@ function doMove(m,remote){
   if(G.timeControl>0&&G.sans.length>1)G.clocks[m.color]+=G.increment;
   const key=positionKey(G.state);
   G.posCounts[key]=(G.posCounts[key]||0)+1;
-  render(m);
+  render(m);announceOpening();
   const legal=legalMoves(G.state,G.state.turn);
   const check=inCheck(G.state,G.state.turn);
   if(m.castle)SFX.castle();else if(m.captured)SFX.capture();else SFX.move();
@@ -1153,7 +1153,7 @@ function newPeer(id){
   return new Peer(id,{debug:0,config:{iceServers:[
     {urls:"stun:stun.l.google.com:19302"},
     {urls:"stun:stun1.l.google.com:19302"},
-    {urls:"stun:global.stun.twilio.com:3478"}
+    {urls:"stun:global.stun.twilio.com:3478"},{urls:"turn:openrelay.metered.ca:80",username:"openrelayproject",credential:"openrelayproject"},{urls:"turn:openrelay.metered.ca:443",username:"openrelayproject",credential:"openrelayproject"},{urls:"turn:openrelay.metered.ca:443?transport=tcp",username:"openrelayproject",credential:"openrelayproject"},{urls:"turns:openrelay.metered.ca:443?transport=tcp",username:"openrelayproject",credential:"openrelayproject"}
   ]}});
 }
 function cleanupPeer(){
