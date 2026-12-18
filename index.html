@@ -1207,7 +1207,7 @@ async function joinRoom(code){
         setConn("wait","هنوز وصل نشده‌ای؛ مطمئن شو دوستت اتاق را ساخته و آنلاین است.");
     },9000);
   });
-  G.peer.on("error",err=>peerError(err,false));startMqtt(code,"guest");startNtfy(code,"guest");
+  G.peer.on("error",err=>peerError(err,false));startMqtt(code,"guest");startNtfy(code,"guest");let helloTries=0;const helloTimer=setInterval(()=>{if(G.onlineReady||G.roomCode!==code||++helloTries>30){clearInterval(helloTimer);return;}send({type:"hello",name:myDisplayName()});},4000);
 }
 function peerError(err,isHost){
   console.warn("Peer error",err);
@@ -1256,7 +1256,7 @@ function handleNet(d){
   if(!d||!d.type)return;if(d._mid){if(seenMids.has(d._mid))return;seenMids.add(d._mid);}
   switch(d.type){
     case "hello":
-      if(G.isHost&&!G.onlineReady)hostStartGame(d.name,false);
+      if(G.isHost&&!G.onlineReady)hostStartGame(d.name,false);else if(G.isHost&&G.onlineReady)send({type:"start",yourColor:opp(G.myColor),hostName:myDisplayName(),guestName:G.names[opp(G.myColor)],timeControl:G.timeControl,powersOn:G.powersOn,game:serializeGame()});
       break;
     case "room-full":
       toast("این اتاق پر است؛ دو بازیکن قبلاً داخل‌اند.");
